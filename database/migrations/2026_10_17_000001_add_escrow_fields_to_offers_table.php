@@ -13,7 +13,7 @@ return new class extends Migration
     {
         Schema::table('offers', function (Blueprint $table) {
             // Metode pembayaran: cod (tunai/tatap muka) atau gateway (Midtrans escrow)
-            $table->string('payment_method', 20)->default('cod')->after('cash_supplement_by');
+            $table->string('payment_method', 20)->nullable()->default(null)->after('cash_supplement_by');
 
             // Nominal selisih barter disimpan sebagai integer rupiah (unsignedBigInteger)
             $table->unsignedBigInteger('price_difference')->default(0)->after('payment_method');

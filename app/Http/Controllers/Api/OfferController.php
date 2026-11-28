@@ -60,7 +60,12 @@ class OfferController extends BaseApiController
     public function accept(Request $request, int $id): JsonResponse
     {
         try {
-            $offer = $this->offerService->acceptOffer($request->user(), $id);
+            $request->validate([
+                'payment_method' => 'nullable|string|in:cod,gateway',
+            ]);
+
+            $paymentMethod = $request->input('payment_method');
+            $offer = $this->offerService->acceptOffer($request->user(), $id, $paymentMethod);
 
             return $this->sendResponse(
                 new OfferResource($offer),

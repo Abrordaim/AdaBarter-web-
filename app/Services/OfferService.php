@@ -130,7 +130,14 @@ class OfferService
             }
         }
 
-        $paymentMethod = $data['payment_method'] ?? 'cod';
+        // Hanya pihak yang membayar selisih yang berhak memilih metode pembayaran
+        if ($cashSupplementBy === 'offerer') {
+            $paymentMethod = $data['payment_method'] ?? 'cod';
+        } elseif ($cashSupplementBy === 'target_owner') {
+            $paymentMethod = null;
+        } else {
+            $paymentMethod = $data['payment_method'] ?? 'cod';
+        }
 
         return DB::transaction(function () use ($user, $offererItems, $offererItemIds, $targetItem, $targetItemId, $cashSupplement, $cashSupplementBy, $paymentMethod) {
             $primaryOffererItemId = $offererItemIds[0];
@@ -180,7 +187,7 @@ class OfferService
      * @return Offer
      * @throws AuthorizationException
      */
-    public function acceptOffer(User $user, int $id): Offer
+    public function acceptOffer(User $user, int $id, ?string $paymentMethod = null): Offer
     {
         /** @var Offer|null $offer */
         $offer = $this->offerRepository->find($id);
@@ -197,14 +204,22 @@ class OfferService
             throw new \Exception('Penawaran ini sudah tidak berstatus pending.');
         }
 
-        return DB::transaction(function () use ($offer) {
+        return DB::transaction(function () use ($offer, $user, $paymentMethod) {
             $updateData = [
                 'target_approved' => true,
                 'status' => 'matched',
                 'matched_at' => now(),
             ];
 
-            if ($offer->isEscrow() && $offer->price_difference > 0) {
+            // Jika pihak target adalah pembayar selisih, gunakan metode pembayaran yang dia pilih saat accept
+            if ($offer->payer_id === $user->id) {
+                $chosenMethod = $paymentMethod ?? $offer->payment_method ?? 'cod';
+                $updateData['payment_method'] = $chosenMethod;
+            }
+
+            $effectivePaymentMethod = $updateData['payment_method'] ?? $offer->payment_method ?? 'cod';
+
+            if ($effectivePaymentMethod === 'gateway' && $offer->price_difference > 0) {
                 $updateData['escrow_status'] = EscrowStatus::WAITING_PAYMENT;
             }
 

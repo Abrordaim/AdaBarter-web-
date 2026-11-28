@@ -48,7 +48,8 @@ class ItemController extends BaseApiController
 
     public function myItems(Request $request): JsonResponse
     {
-        $items = $this->itemService->getMyItems($request->user()->id);
+        $includeTraded = $request->boolean('include_traded', false);
+        $items = $this->itemService->getMyItems($request->user()->id, $includeTraded);
 
         return $this->sendResponse(
             ItemResource::collection($items),

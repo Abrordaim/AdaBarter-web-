@@ -23,7 +23,7 @@ class OfferResource extends JsonResource
             'id' => $this->id,
             'cash_supplement' => $this->cash_supplement ? (float) $this->cash_supplement : null,
             'cash_supplement_by' => $this->cash_supplement_by,
-            'payment_method' => $this->payment_method ?? 'cod',
+            'payment_method' => $this->payment_method,
             'price_difference' => (int) ($this->price_difference ?? 0),
             'payer_id' => $this->payer_id,
             'receiver_id' => $this->receiver_id,

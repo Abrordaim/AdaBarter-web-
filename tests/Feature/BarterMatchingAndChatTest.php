@@ -426,3 +426,69 @@ test('multi-item barter fails if any offered item belongs to someone else', func
     $response->assertStatus(422)
         ->assertJsonValidationErrors(['offerer_item_ids']);
 });
+
+test('when target owner is payer, payment method is chosen by target owner on accept', function () {
+    // itemA (offerer): 5.000.000, itemB (target): 4.500.000 -> target owner must pay 500.000
+    // Swap prices to make userB (target owner) the payer
+    $this->itemA->update(['estimated_price' => 6000000]);
+    $this->itemB->update(['estimated_price' => 4500000]);
+
+    // Offerer creates offer
+    $resCreate = $this->withToken($this->tokenA)
+        ->postJson('/api/offers', [
+            'offerer_item_id' => $this->itemA->id,
+            'target_item_id' => $this->itemB->id,
+        ]);
+
+    $resCreate->assertStatus(201);
+    $offerId = $resCreate->json('data.id');
+
+    // Verify initial payment_method is null or pending because target owner is the payer
+    $offer = Offer::find($offerId);
+    expect($offer->payer_id)->toBe($this->userB->id)
+        ->and($offer->payment_method)->toBeNull();
+
+    // Target owner accepts with 'gateway'
+    $this->flushHeaders();
+    auth()->forgetGuards();
+    $resAccept = $this->withToken($this->tokenB)
+        ->postJson("/api/offers/{$offerId}/accept", [
+            'payment_method' => 'gateway',
+        ]);
+
+    $resAccept->assertStatus(200)
+        ->assertJsonPath('data.payment_method', 'gateway')
+        ->assertJsonPath('data.escrow_status', 'WAITING_PAYMENT');
+
+    expect($offer->fresh()->payment_method)->toBe('gateway')
+        ->and($offer->fresh()->escrow_status->value ?? $offer->fresh()->escrow_status)->toBe('WAITING_PAYMENT');
+});
+
+test('when target owner is payer and chooses cod on accept, payment_method is cod and no escrow', function () {
+    $this->itemA->update(['estimated_price' => 6000000]);
+    $this->itemB->update(['estimated_price' => 4500000]);
+
+    $resCreate = $this->withToken($this->tokenA)
+        ->postJson('/api/offers', [
+            'offerer_item_id' => $this->itemA->id,
+            'target_item_id' => $this->itemB->id,
+        ]);
+
+    $resCreate->assertStatus(201);
+    $offerId = $resCreate->json('data.id');
+
+    // Target owner accepts with 'cod'
+    $this->flushHeaders();
+    auth()->forgetGuards();
+    $resAccept = $this->withToken($this->tokenB)
+        ->postJson("/api/offers/{$offerId}/accept", [
+            'payment_method' => 'cod',
+        ]);
+
+    $resAccept->assertStatus(200)
+        ->assertJsonPath('data.payment_method', 'cod')
+        ->assertJsonPath('data.escrow_status', null);
+
+    expect(Offer::find($offerId)->payment_method)->toBe('cod')
+        ->and(Offer::find($offerId)->escrow_status)->toBeNull();
+});

@@ -332,8 +332,8 @@
 
     <!-- Detail & Evidence Modal -->
     @if($selectedReport)
-    <div class="fixed inset-0 z-50 overflow-y-auto bg-black bg-opacity-50 flex items-center justify-center p-4">
-        <div class="bg-white rounded-2xl max-w-xl w-full p-6 shadow-2xl relative">
+    <div class="fixed inset-0 z-50 overflow-y-auto bg-black/60 flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-xl w-full mt-12 p-6 shadow-2xl relative">
             <div class="flex items-center justify-between pb-3 border-b border-gray-100 mb-4">
                 <h3 class="text-lg font-bold text-gray-900">Rincian Laporan #{{ $selectedReport->id }}</h3>
                 <button wire:click="closeReportModal" class="text-gray-400 hover:text-gray-600 rounded-full p-1">
@@ -427,7 +427,7 @@
 
     <!-- Penalty Award Modal -->
     @if($penaltyModalVisible)
-    <div class="fixed inset-0 z-50 overflow-y-auto bg-black bg-opacity-50 flex items-center justify-center p-4">
+    <div class="fixed inset-0 z-50 overflow-y-auto bg-black/60 flex items-center justify-center p-4">
         <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl relative">
             <div class="flex items-center justify-between pb-3 border-b border-gray-100 mb-4">
                 <h3 class="text-lg font-bold text-gray-900">Beri Poin Penalti Pengguna</h3>

@@ -62,12 +62,16 @@ class ItemRepository extends BaseRepository implements ItemRepositoryInterface
                      ->paginate($perPage);
     }
 
-    public function getByUserId(int $userId)
+    public function getByUserId(int $userId, bool $includeTraded = false)
     {
-        return $this->model->with(['category:id,name,slug,icon'])
-            ->where('user_id', $userId)
-            ->orderByDesc('created_at')
-            ->get();
+        $query = $this->model->with(['category:id,name,slug,icon'])
+            ->where('user_id', $userId);
+
+        if (!$includeTraded) {
+            $query->where('status', '!=', 'traded');
+        }
+
+        return $query->orderByDesc('created_at')->get();
     }
 
     public function findActive(int $id)

@@ -26,9 +26,9 @@ class ItemService
         return $this->itemRepository->findActive($id);
     }
 
-    public function getMyItems(int $userId)
+    public function getMyItems(int $userId, bool $includeTraded = false)
     {
-        return $this->itemRepository->getByUserId($userId);
+        return $this->itemRepository->getByUserId($userId, $includeTraded);
     }
 
     /**

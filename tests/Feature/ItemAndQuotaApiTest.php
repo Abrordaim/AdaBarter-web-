@@ -217,3 +217,44 @@ test('user cannot update or delete item belonging to another user', function () 
 
     expect(Item::find($item->id)->title)->toBe('Barang Milik Owner');
 });
+
+test('my-items endpoint excludes traded items by default and includes them when requested', function () {
+    $user = User::factory()->create(['email' => 'myitems_tester@adabarter.com']);
+    $token = $user->createToken('test')->plainTextToken;
+
+    $activeItem = Item::create([
+        'user_id' => $user->id,
+        'category_id' => $this->category->id,
+        'title' => 'Barang Masih Aktif',
+        'description' => 'Siap dibarter',
+        'condition' => 'bekas_baik',
+        'status' => 'active',
+    ]);
+
+    $tradedItem = Item::create([
+        'user_id' => $user->id,
+        'category_id' => $this->category->id,
+        'title' => 'Barang Sudah Sukses Dibarter',
+        'description' => 'Transaksi barter sudah selesai',
+        'condition' => 'bekas_baik',
+        'status' => 'traded',
+    ]);
+
+    // Default: excludes traded items
+    $response = $this->withHeader('Authorization', "Bearer {$token}")
+        ->getJson('/api/my-items');
+
+    $response->assertStatus(200)
+        ->assertJsonPath('success', true)
+        ->assertJsonCount(1, 'data')
+        ->assertJsonPath('data.0.id', $activeItem->id)
+        ->assertJsonPath('data.0.title', 'Barang Masih Aktif');
+
+    // With include_traded=1: includes both items
+    $responseWithTraded = $this->withHeader('Authorization', "Bearer {$token}")
+        ->getJson('/api/my-items?include_traded=1');
+
+    $responseWithTraded->assertStatus(200)
+        ->assertJsonPath('success', true)
+        ->assertJsonCount(2, 'data');
+});
