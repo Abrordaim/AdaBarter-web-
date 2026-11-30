@@ -10,7 +10,7 @@ use App\Models\Payment;
 use App\Models\User;
 use App\Models\VoucherClaim;
 use App\Repositories\Contracts\ItemRepositoryInterface;
-use App\Repositories\Contracts\OfferRepositoryInterface;
+use App\Repositories\Contracts\OfferRepositoryInterface; 
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -88,7 +88,7 @@ class OfferService
         // Validate all offerer items
         $offererItems = [];
         $totalOffererPrice = 0;
-        foreach ($offererItemIds as $itemId) {
+        foreach ($offererItemIds as $itemId) { 
             $item = $this->itemRepository->find($itemId);
 
             if (!$item || $item->user_id !== $user->id) {
